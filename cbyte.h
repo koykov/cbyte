@@ -11,7 +11,9 @@ extern "C" {
 #endif
 
 /* Determine the wordsize from the preprocessor defines. */
-#if defined __x86_64__ && !defined __ILP32__
+#if defined __UINT64_TYPE__
+typedef __UINT64_TYPE__ uint64;
+#elif defined __SIZEOF_LONG__ && __SIZEOF_LONG__ == 8
 typedef unsigned long int uint64;
 #else
 __extension__ typedef unsigned long long int uint64;
