@@ -9,23 +9,36 @@ var t__ = []byte(`Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curab
 
 func TestCbyte(t *testing.T) {
 	t.Run("init", func(t *testing.T) {
-		h := InitHeader(64, 64)
+		h, err := InitHeader(64, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if h.Cap != 64 {
 			t.Fail()
 		}
 		ReleaseHeader(h)
 	})
 	t.Run("grow", func(t *testing.T) {
-		h := InitHeader(0, 64)
+		h, err := InitHeader(0, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
 		h.Cap = 2048
-		h.Data = uintptr(Grow(uint64(h.Data), 64, 2048))
+		addr, err := Grow(uint64(h.Data), 64, 2048)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.Data = uintptr(addr)
 		if cap(Bytes(h)) != 2048 {
 			t.Fail()
 		}
 		ReleaseHeader(h)
 	})
 	t.Run("memcpy", func(t *testing.T) {
-		h := InitHeader(512, 512)
+		h, err := InitHeader(512, 512)
+		if err != nil {
+			t.Fatal(err)
+		}
 		n := Memcpy(uint64(h.Data), 16, t__)
 		if n != len(t__) {
 			t.Fail()
@@ -41,10 +54,13 @@ func TestCbyte(t *testing.T) {
 func BenchmarkCbyte(b *testing.B) {
 	b.Run("memcpy", func(b *testing.B) {
 		b.ReportAllocs()
-		h := Init(512)
+		h, err := Init(512)
+		if err != nil {
+			b.Fatal(err)
+		}
 		for i := 0; i < b.N; i++ {
 			Memcpy(h, 0, t__)
 		}
-		Release(h)
+		Release(h, 512)
 	})
 }

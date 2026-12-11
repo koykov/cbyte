@@ -9,31 +9,38 @@ The main goal is reducing allocations and consecutive reduce GC pressure.
 ```go
 package main
 import (
-	"fmt"
-	"github.com/koykov/cbyte"
+    "fmt"
+    "github.com/koykov/cbyte"
 )
 
 func main() {
-	var words = [][]byte{
-            []byte("foo"),
-            []byte("bar"),
-            []byte("string"),
-            []byte("of"),
-            []byte("example"),
+    var words = [][]byte{
+        []byte("foo"),
+        []byte("bar"),
+        []byte("string"),
+        []byte("of"),
+        []byte("example"),
+    }
+
+    // Next line is equivalent of make([]byte, 0, 30), but it produces a byte slice
+    // without using of runtime.mallocgc().
+    // Therefore GC doesn't know anything about this slice and just ignore it during
+    // both GC mark and GC termination phases.
+    p, err := cbyte.InitBytes(30, 30) // len == cap
+    _ = err // check error
+    var off int
+    for _, w := range words {
+        for i := 0; i<len(w); i++ {
+           p[off] = w[i]
+           off++
         }
-	
-	// Next line is equivalent of make([]byte, 0, 30), but it produces a byte slice
-	// without using of runtime.mallocgc().
-	// Therefore GC doesn't know anything about this slice and just ignore it during
-	// both GC mark and GC termination phases.
-	p := cbyte.InitBytes(0, 30)
-	for _, w := range words {
-            p = append(p, w...)
-	}
-	fmt.Println(p)
-	// This is the main inconvenience: need to resolve cbyte slices and strings
-	// manually after using.
-	cbyte.ReleaseBytes(p)
+        p[off] = ' '
+        off++
+    }
+    fmt.Println(string(p[:off])) // foo bar string of example 
+    // This is the main inconvenience: need to resolve cbyte slices and strings
+    // manually after using.
+    cbyte.ReleaseBytes(p)
 }
 ```
 
