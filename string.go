@@ -5,8 +5,12 @@ import (
 )
 
 // InitString makes a string with underlying cbyte pointer.
-func InitString(len int) string {
-	return String(InitHeader(len, len))
+func InitString(len int) (string, error) {
+	h, err := InitHeader(len, len)
+	if err != nil {
+		return "", err
+	}
+	return String(h), nil
 }
 
 // ReleaseString releases underlying cbyte pointer of string.

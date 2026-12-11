@@ -2,7 +2,7 @@ package cbyte
 
 // InitStr makes a string with underlying cbyte pointer.
 // DEPRECATED: use InitString() instead.
-func InitStr(len int) string {
+func InitStr(len int) (string, error) {
 	return InitString(len)
 }
 
