@@ -2,8 +2,14 @@ package cbyte
 
 import "github.com/prometheus/client_golang/prometheus"
 
-// PrometheusMetrics implement cbyte.MetricsWriter interface.
-type PrometheusMetrics struct{}
+type Writer interface {
+	Alloc(size uint64)
+	Grow(sizeOld, sizeNew uint64)
+	Free(size uint64)
+}
+
+// writer implement cbyte.MetricsWriter interface.
+type writer struct{}
 
 var (
 	promAlloc,
@@ -11,7 +17,7 @@ var (
 	promFree *prometheus.CounterVec
 	promMem prometheus.Gauge
 
-	_ = NewPrometheusMetrics
+	_ = NewWriter
 )
 
 func init() {
@@ -36,22 +42,22 @@ func init() {
 	prometheus.MustRegister(promMem, promAlloc, promGrow, promFree)
 }
 
-func NewPrometheusMetrics() *PrometheusMetrics {
-	m := &PrometheusMetrics{}
+func NewWriter() Writer {
+	m := &writer{}
 	return m
 }
 
-func (m PrometheusMetrics) Alloc(cap uint64) {
+func (m writer) Alloc(cap uint64) {
 	promAlloc.WithLabelValues().Add(1)
 	promMem.Add(float64(cap))
 }
 
-func (m PrometheusMetrics) Grow(capOld, cap uint64) {
+func (m writer) Grow(capOld, cap uint64) {
 	promGrow.WithLabelValues().Add(1)
 	promMem.Add(float64(cap - capOld))
 }
 
-func (m PrometheusMetrics) Free(cap uint64) {
+func (m writer) Free(cap uint64) {
 	promFree.WithLabelValues().Add(1)
 	promMem.Sub(float64(cap))
 }
