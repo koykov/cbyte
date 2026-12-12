@@ -85,6 +85,7 @@ func ReleaseBytes(p []byte) {
 // ReleaseString free underlying cbyte array.
 //
 // Caution! Don't try to release non-cbyte strings.
+// String doesn't keep capacity, so use SliceHeader.Release instead.
 func ReleaseString(s string) {
 	h := HeaderString(s)
 	h.Release()
