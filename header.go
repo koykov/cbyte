@@ -31,11 +31,14 @@ func Header(p []byte) SliceHeader {
 	return *(*SliceHeader)(unsafe.Pointer(&p))
 }
 
-// HeaderString converts byte slice to SliceHeader.
+// HeaderString converts string to SliceHeader.
 func HeaderString(s string) SliceHeader {
-	h := *(*SliceHeader)(unsafe.Pointer(&s))
-	h.Cap = len(s)
-	return h
+	type sh struct {
+		addr uintptr
+		len  int
+	}
+	h := *(*sh)(unsafe.Pointer(&s))
+	return SliceHeader{Data: h.addr, Len: h.len, Cap: h.len}
 }
 
 // Grow increases capacity of the byte array using SliceHeader.
