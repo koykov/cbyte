@@ -10,7 +10,7 @@ The main goal is reducing allocations and consecutive reduce GC pressure.
 package main
 import (
     "fmt"
-    "github.com/koykov/cbyte"
+    "github.com/koykov/cbyte/v2"
 )
 
 func main() {
