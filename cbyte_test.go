@@ -16,23 +16,20 @@ func TestCbyte(t *testing.T) {
 		if h.Cap != 64 {
 			t.Fail()
 		}
-		ReleaseHeader(h)
+		h.Release()
 	})
 	t.Run("grow", func(t *testing.T) {
 		h, err := InitHeader(0, 64)
 		if err != nil {
 			t.Fatal(err)
 		}
-		h.Cap = 2048
-		addr, err := Grow(uint64(h.Data), 64, 2048)
-		if err != nil {
+		if err = h.Grow(2048); err != nil {
 			t.Fatal(err)
 		}
-		h.Data = uintptr(addr)
-		if cap(Bytes(h)) != 2048 {
+		if cap(h.Bytes()) != 2048 {
 			t.Fail()
 		}
-		ReleaseHeader(h)
+		h.Release()
 	})
 	t.Run("memcpy", func(t *testing.T) {
 		h, err := InitHeader(512, 512)
@@ -43,11 +40,11 @@ func TestCbyte(t *testing.T) {
 		if n != len(t__) {
 			t.Fail()
 		}
-		b := Bytes(h)
+		b := h.Bytes()
 		if !bytes.Equal(t__, b[16:len(t__)+16]) {
 			t.Fail()
 		}
-		ReleaseHeader(h)
+		h.Release()
 	})
 }
 

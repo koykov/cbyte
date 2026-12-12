@@ -4,25 +4,9 @@ package cbyte
 #include "cbyte.h"
 */
 import "C"
-import (
-	"unsafe"
-)
 
-const (
-	// Buffer size limit to use malloc to grow.
-	mallocGrowThreshold = 1024
-)
-
-type SliceHeader struct {
-	Data uintptr
-	Len  int
-	Cap  int
-}
-
-type StringHeader struct {
-	Data uintptr
-	Len  int
-}
+// Buffer size limit to use malloc to grow.
+const mallocGrowThreshold = 1024
 
 // Init makes byte array in C memory, outside of GC's eyes.
 func Init(cap int) (uint64, error) {
@@ -37,31 +21,13 @@ func Init(cap int) (uint64, error) {
 	return ptr, nil
 }
 
-// InitHeader makes slice header of byte array.
-func InitHeader(len, cap int) (h SliceHeader, _ error) {
-	if len < 0 {
-		len = 0
-	}
-	addr, err := Init(cap)
-	if err != nil {
-		return SliceHeader{}, err
-	}
-	if len > cap {
-		len = cap
-	}
-	h.Data = uintptr(addr)
-	h.Len = len
-	h.Cap = cap
-	return
-}
-
 // InitBytes makes and return byte slice.
 func InitBytes(len, cap int) ([]byte, error) {
 	h, err := InitHeader(len, cap)
 	if err != nil {
 		return nil, err
 	}
-	return Bytes(h), nil
+	return h.Bytes(), nil
 }
 
 // Grow increases capacity of the byte array.
@@ -86,19 +52,6 @@ func Grow(addrOld uint64, capOld, cap int) (uint64, error) {
 	return addr, nil
 }
 
-// GrowHeader increases capacity of the byte array using SliceHeader.
-func GrowHeader(h SliceHeader, cap int) (SliceHeader, error) {
-	addr, err := Grow(uint64(h.Data), h.Cap, cap)
-	if err != nil {
-		return SliceHeader{}, err
-	}
-	return SliceHeader{
-		Data: uintptr(addr),
-		Len:  h.Len,
-		Cap:  cap,
-	}, nil
-}
-
 // Memcpy makes a copy of data directly to the addr+offset.
 func Memcpy(addr, offset uint64, data []byte) (n int) {
 	n = len(data)
@@ -107,7 +60,7 @@ func Memcpy(addr, offset uint64, data []byte) (n int) {
 		Len:  n,
 		Cap:  n,
 	}
-	b := Bytes(h)
+	b := h.Bytes()
 	copy(b, data)
 	return n
 }
@@ -121,26 +74,18 @@ func Release(addr uint64, cap int) {
 	metricsHandler.Free(uint64(cap))
 }
 
-// ReleaseHeader free byte array using SliceHeader.
-func ReleaseHeader(h SliceHeader) {
-	Release(uint64(h.Data), h.Cap)
-}
-
-// ReleaseBytes free underlying cbyte slice.
+// ReleaseBytes free underlying cbyte array.
 //
 // Caution! Don't try to release non-cbyte slices.
 func ReleaseBytes(p []byte) {
-	ReleaseHeader(Header(p))
+	h := Header(p)
+	h.Release()
 }
 
-// Header converts byte slice to SliceHeader.
-func Header(p []byte) SliceHeader {
-	return *(*SliceHeader)(unsafe.Pointer(&p))
+// ReleaseString free underlying cbyte array.
+//
+// Caution! Don't try to release non-cbyte strings.
+func ReleaseString(s string) {
+	h := HeaderString(s)
+	h.Release()
 }
-
-// Bytes composes byte slice from SliceHeader.
-func Bytes(h SliceHeader) []byte {
-	return *(*[]byte)(unsafe.Pointer(&h))
-}
-
-var _ = GrowHeader
